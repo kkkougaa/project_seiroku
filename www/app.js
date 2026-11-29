@@ -10,7 +10,7 @@ const dataKey = b => 'boothpos:v1:' + b;
 const REASONS_OUT = ['파손·불량', '전시용 샘플', '증정·서비스', '분실', '기타'];
 const REASONS_IN = ['추가 입고', '재고 정정', '기타'];
 const BACKUP_WARN_MIN = 60;
-const APP_VERSION = '34';
+const APP_VERSION = '35';
 
 /* ---------------- 저장소 ---------------- */
 const ls = {
@@ -691,7 +691,7 @@ function settingsView() {
         <button class="mini gray" data-act="pickSound">파일 고르기</button>${ls.get(SOUND_KEY) ? '<button class="mini gray" data-act="clearSound">기본으로</button>' : ''}</div></div>
     <div class="box"><h2>선입금 명단</h2>
       ${(() => { const h = handoff(); return h ? `<button class="link" data-act="importHandoff"><span>관리 사이트에서 받기<span class="s">${h.count}명 · ${mdhm(h.ts)} 보냄</span></span><span class="chev">›</span></button>` : ''; })()}
-      <a class="link" href="admin/"><span>관리 사이트 열기<span class="s">입금 대조가 끝난 명단을 여기로 보낼 수 있어요</span></span><span class="chev">›</span></a>
+      <a class="link" href="admin/index.html"><span>관리 사이트 열기<span class="s">입금 대조가 끝난 명단을 여기로 보낼 수 있어요</span></span><span class="chev">›</span></a>
       <button class="link" data-act="importCsv"><span>CSV 파일 불러오기<span class="s">${ii ? `${esc(ii.file)} · ${mdhm(ii.ts)} · ${ii.count}명` : ''}</span></span><span class="chev">›</span></button>
       <button class="link" data-act="loadTest"><span>테스트용 선입금 넣기<span class="s">가짜 40명</span></span><span class="chev">›</span></button>
       <button class="link" data-act="sampleCsv"><span>양식 예시 파일 받기</span><span class="chev">›</span></button></div>
