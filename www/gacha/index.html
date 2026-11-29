@@ -508,14 +508,15 @@ canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-eve
   // ---- 소리 ----
   let ac = null;
   const A = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+  const wake = a => { if (a.state !== 'running') try { Promise.resolve(a.resume()).catch(() => {}); } catch {} };
   function tone(f, t, dur, type = 'sine', vol = .12, f2) {
-    if (!sound) return; const a = A(), o = a.createOscillator(), g = a.createGain(), T = a.currentTime + t;
+    if (!sound) return; const a = A(); wake(a); const o = a.createOscillator(), g = a.createGain(), T = a.currentTime + t;
     o.type = type; o.frequency.setValueAtTime(f, T); if (f2) o.frequency.exponentialRampToValueAtTime(f2, T + dur);
     g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(vol, T + .008); g.gain.exponentialRampToValueAtTime(.0001, T + dur);
     o.connect(g).connect(a.destination); o.start(T); o.stop(T + dur + .02);
   }
   function noise(t, dur, vol = .2, hp = 2000) {
-    if (!sound) return; const a = A(), buf = a.createBuffer(1, a.sampleRate * dur | 0, a.sampleRate), d = buf.getChannelData(0);
+    if (!sound) return; const a = A(); wake(a); const buf = a.createBuffer(1, a.sampleRate * dur | 0, a.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
     s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t);
@@ -523,14 +524,19 @@ canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-eve
   // 받아 둔 효과음(sfx/*.mp3, T-STUDIO tnosite.com). 못 받았으면 아래 합성음이 대신 나요.
   const SMP = {}, RAW = {};
   ['open', 'omen', 'win'].forEach(n => fetch(`sfx/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => RAW[n] = b).catch(() => {}));
-  // 아이폰은 화면을 누른 뒤에야 소리를 풀 수 있어서, 누를 때마다 아직 안 푼 것을 풀어 둬요
-  addEventListener('pointerdown', () => {
-    const a = A(); if (a.state === 'suspended') a.resume();
+  // 아이폰 무음 스위치를 켜 둬도 소리가 나게 (사파리 16.4 이상)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  // 폰·태블릿은 손가락을 '뗄 때'(탭이 끝날 때)만 소리를 풀 수 있어요. 닿을 때만 풀면 터치 기기에서 계속 잠겨 있어요.
+  // 그래서 닿을 때·뗄 때·클릭·키보드 모두에서 아직 안 풀렸으면 풀고, 받아 둔 효과음도 준비해 둬요
+  const unlock = () => {
+    const a = A(); wake(a);
     for (const n in RAW) { const b = RAW[n]; delete RAW[n]; a.decodeAudioData(b, buf => SMP[n] = buf, () => {}); }
-  }, true);
+  };
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(t => addEventListener(t, unlock, true));
   function play(n, vol = .7, t = 0) {
     if (!sound) return true; if (!SMP[n]) return false;
-    const a = A(), s = a.createBufferSource(), g = a.createGain(); s.buffer = SMP[n]; g.gain.value = vol;
+    const a = A(); wake(a);
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = SMP[n]; g.gain.value = vol;
     s.connect(g).connect(a.destination); s.start(a.currentTime + t); return true;
   }
   const sfx = {
