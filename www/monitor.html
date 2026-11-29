@@ -92,5 +92,11 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:2vw;f
   document.addEventListener('visibilitychange', keepAwake); keepAwake();
 })();
 </script>
+<script>
+// 인터넷이 없어도 열리게: 오프라인 저장(서비스 워커)을 이 화면에서도 켜요.
+// 홈 화면에 추가한 웹앱은 사파리와 저장 공간이 따로라서, 포스 화면에서 켠 것과 별개로 여기서도 켜야 해요.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+</script>
 </body>
 </html>

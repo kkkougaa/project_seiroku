@@ -10,7 +10,7 @@ const dataKey = b => 'boothpos:v1:' + b;
 const REASONS_OUT = ['파손·불량', '전시용 샘플', '증정·서비스', '분실', '기타'];
 const REASONS_IN = ['추가 입고', '재고 정정', '기타'];
 const BACKUP_WARN_MIN = 60;
-const APP_VERSION = '33';
+const APP_VERSION = '34';
 
 /* ---------------- 저장소 ---------------- */
 const ls = {
@@ -1386,6 +1386,14 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', keepAwake); keepAwake();
 const native = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+// 안드로이드 뒤로가기: 앱을 끄지 않고 한 단계만 뒤로 (MainActivity.java가 불러요)
+//  열린 창 → 이전 창 또는 닫기, 다른 탭 → 판매 탭. 처리했으면 true, 더 갈 데가 없으면 false
+window.__appBack = () => {
+  if (!booth || !D) return false;
+  if (sheet) { sheet = { split: 'method', cash: 'method', transfer: 'method', prodDel: 'prod' }[sheet] || null; render(); return true; }
+  if (tab !== 'sell') { tab = 'sell'; render(); return true; }
+  return false;
+};
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !native) {
   // 새 버전이 설치되면 한 번 새로고침해서 바로 적용해요
   const hadController = !!navigator.serviceWorker.controller;
